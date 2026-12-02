@@ -268,8 +268,17 @@ class GhosttyTerminalView extends ItemView {
             if (action === 'copy_to_clipboard') {
                 e.preventDefault();
                 e.stopImmediatePropagation();
-                const text = window.getSelection()?.toString() ?? '';
-                if (text) navigator.clipboard.writeText(text).catch(() => {/* ignore */});
+                // The terminal draws to a canvas, so the DOM selection is always
+                // empty; read the terminal's own selection instead.
+                const text = this.terminal?.getSelection() ?? '';
+                if (!text) {
+                    new Notice('Ghostty: nothing selected to copy', 2000);
+                } else {
+                    navigator.clipboard.writeText(text).catch((err: unknown) => {
+                        const msg = err instanceof Error ? err.message : String(err);
+                        new Notice(`Ghostty: copy failed — ${msg}`, 4000);
+                    });
+                }
 
             } else if (action === 'paste_from_clipboard') {
                 e.preventDefault();
